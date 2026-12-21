@@ -392,7 +392,7 @@ jobs:
           APP_COMMIT: ${{ needs.build-android.outputs.app_commit }}
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ vars.ANDROID_TARGET || 'google_apis' }}
           arch: ${{ vars.ANDROID_ARCH || 'x86_64' }}
           profile: ${{ steps.profile.outputs.profile }}
           ram-size: 4096M
