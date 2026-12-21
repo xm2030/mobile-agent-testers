@@ -11,11 +11,6 @@ on:
       android_personas:
         description: Android personas from personas.json (comma-separated, all = every Android persona, none = skip Android)
         default: "anna,malik"
-      android_arch:
-        description: "Android emulator ABI: x86_64 (Linux runner, default) or arm64-v8a (macOS Apple Silicon runner, for ARM64-only APKs)"
-        type: choice
-        options: [x86_64, arm64-v8a]
-        default: x86_64
       ios_personas:
         description: iOS personas from personas.json (comma-separated, all = every iOS persona, none = skip iOS)
         default: "clara,jonas"
@@ -250,7 +245,7 @@ jobs:
 
   android:
     needs: [plan, build-android]
-    runs-on: ${{ inputs.android_arch == 'arm64-v8a' && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.ANDROID_ARCH == 'arm64-v8a' && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -320,7 +315,7 @@ jobs:
           else echo "profile=pixel_6" >> "$GITHUB_OUTPUT"; echo "Profile $WANTED missing, pixel_6 used" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Enable KVM
-        if: inputs.android_arch != 'arm64-v8a'
+        if: vars.ANDROID_ARCH != 'arm64-v8a'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -356,7 +351,7 @@ jobs:
       # The last replay of each trace runs in this group: its processes reach the phone
       # through the loopback, and nothing else (scripts/replay_set.py checks it first).
       - name: A group with no internet (replay_traces)
-        if: inputs.replay_traces != '' && inputs.android_arch != 'arm64-v8a'
+        if: inputs.replay_traces != '' && vars.ANDROID_ARCH != 'arm64-v8a'
         run: |
           sudo groupadd -f noinet && sudo usermod -aG noinet "$USER"
           sudo iptables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
@@ -398,11 +393,11 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
-          arch: ${{ inputs.android_arch }}
+          arch: ${{ vars.ANDROID_ARCH || 'x86_64' }}
           profile: ${{ steps.profile.outputs.profile }}
           ram-size: 4096M
           disable-animations: true
-          emulator-options: ${{ inputs.android_arch == 'arm64-v8a' && '-no-window -no-snapshot -noaudio -no-boot-anim' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1' }}
+          emulator-options: ${{ vars.ANDROID_ARCH == 'arm64-v8a' && '-no-window -no-snapshot -noaudio -no-boot-anim' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1' }}
           script: bash scripts/android/run_agent.sh
 
       # Counts, durations, hashes and step ids only: no text of the app, no typed text

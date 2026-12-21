@@ -231,9 +231,9 @@ class Matrix(unittest.TestCase):
     def test_zh_cn_android_persona_and_arm64_arch_option(self):
         lin = rows("android", "lin")[0]
         self.assertEqual((lin["persona"], lin["locale"]), ("lin", "zh-CN"))
-        self.assertIn("android_arch:", WORKFLOW)
+        self.assertIn("vars.ANDROID_ARCH", WORKFLOW)
         self.assertIn("arm64-v8a", WORKFLOW)
-        self.assertIn("arch: ${{ inputs.android_arch }}", job("android"))
+        self.assertIn("arch: ${{ vars.ANDROID_ARCH || 'x86_64' }}", job("android"))
 
 
 class Personas(unittest.TestCase):
