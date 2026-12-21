@@ -1,0 +1,147 @@
+{
+ "app": "LocalSend",
+ "app_repo": "localsend/localsend",
+ "app_tag": "v1.19.0",
+ "apk": "localsend-v1.19.0-44f48f1.apk (release eval-localsend-1)",
+ "date": "2026-12-02",
+ "settings": "FORCE_PROMPT_CACHING_5M=1, --tools Bash,Read,Write,Edit (main 3d64a47)",
+ "cost_source": "agent status line of the public log, rounded to the cent",
+ "runs": {
+  "haiku": {
+   "run": "https://github.com/pierridotite/mobile-agent-testers/actions/runs/46881426425",
+   "model": "claude-haiku-5-5",
+   "agents": [
+    {
+     "persona": "anna",
+     "turns": 29,
+     "model_usage_usd": 0.01,
+     "files": 30
+    },
+    {
+     "persona": "felipe",
+     "turns": 44,
+     "model_usage_usd": 0.03,
+     "files": 57
+    },
+    {
+     "persona": "grace",
+     "turns": 28,
+     "model_usage_usd": 0.02,
+     "files": 32
+    },
+    {
+     "persona": "kenji",
+     "turns": 43,
+     "model_usage_usd": 0.02,
+     "files": 50
+    },
+    {
+     "persona": "layla",
+     "turns": 47,
+     "model_usage_usd": 0.04,
+     "files": 59
+    },
+    {
+     "persona": "lucia",
+     "turns": 52,
+     "model_usage_usd": 0.04,
+     "files": 61
+    },
+    {
+     "persona": "malik",
+     "turns": 25,
+     "model_usage_usd": 0.01,
+     "files": 32
+    },
+    {
+     "persona": "mehmet",
+     "turns": 39,
+     "model_usage_usd": 0.03,
+     "files": 48
+    },
+    {
+     "persona": "olga",
+     "turns": 58,
+     "model_usage_usd": 0.04,
+     "files": 92
+    },
+    {
+     "persona": "ravi",
+     "turns": 43,
+     "model_usage_usd": 0.03,
+     "files": 49
+    }
+   ],
+   "model_usage_usd": 0.27,
+   "turns": 408
+  },
+  "sonnet": {
+   "run": "https://github.com/pierridotite/mobile-agent-testers/actions/runs/46881439882",
+   "model": "claude-sonnet-5-5",
+   "agents": [
+    {
+     "persona": "anna",
+     "turns": 27,
+     "model_usage_usd": 0.15,
+     "files": 32
+    },
+    {
+     "persona": "felipe",
+     "turns": 22,
+     "model_usage_usd": 0.13,
+     "files": 24
+    },
+    {
+     "persona": "grace",
+     "turns": 23,
+     "model_usage_usd": 0.13,
+     "files": 23
+    },
+    {
+     "persona": "kenji",
+     "turns": 25,
+     "model_usage_usd": 0.14,
+     "files": 32
+    },
+    {
+     "persona": "layla",
+     "turns": 23,
+     "model_usage_usd": 0.14,
+     "files": 25
+    },
+    {
+     "persona": "lucia",
+     "turns": 27,
+     "model_usage_usd": 0.18,
+     "files": 33
+    },
+    {
+     "persona": "malik",
+     "turns": 18,
+     "model_usage_usd": 0.1,
+     "files": 23
+    },
+    {
+     "persona": "mehmet",
+     "turns": 32,
+     "model_usage_usd": 0.19,
+     "files": 41
+    },
+    {
+     "persona": "olga",
+     "turns": 21,
+     "model_usage_usd": 0.12,
+     "files": 27
+    },
+    {
+     "persona": "ravi",
+     "turns": 24,
+     "model_usage_usd": 0.14,
+     "files": 36
+    }
+   ],
+   "model_usage_usd": 1.42,
+   "turns": 242
+  }
+ }
+}

@@ -1,0 +1,11 @@
+# Shell scripts must keep LF endings, even on Windows checkouts
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+scripts/android/shim/* text eol=lf
+
+# Keep GIFs and videos out of source archives (GitHub zip/tarball), so the
+# Claude plugin directory can download the repo. They stay in the repo and
+# still show in the README.
+assets/*.gif export-ignore
+assets/*.mp4 export-ignore

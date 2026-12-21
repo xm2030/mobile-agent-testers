@@ -1,0 +1,64 @@
+name: Show your app
+description: Tested an app with mobile-agent-testers? Get it listed in the README with the bugs it found.
+title: "[Show] "
+labels: ["showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing. This issue is public, and so is the line in the README.
+        Post only what you are allowed to show. Leave out tokens, private data and screens of unreleased features.
+        A security bug goes to the app's maintainers in private, never here.
+  - type: input
+    id: app
+    attributes:
+      label: App
+      description: Name and a public link (store page or repository).
+      placeholder: "LocalSend, https://github.com/localsend/localsend"
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Stack
+      options:
+        - Flutter
+        - React Native
+        - Expo
+        - Native Kotlin or Java
+        - Native Swift or Objective-C
+        - Kotlin Multiplatform
+        - Capacitor or Ionic
+        - .NET MAUI
+        - Prebuilt APK or .app
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: phones
+    attributes:
+      label: Phones and personas
+      placeholder: "4: 2 Android, 2 iOS; anna, kenji, felipe, lucia"
+    validations:
+      required: true
+  - type: textarea
+    id: found
+    attributes:
+      label: What the agents found
+      description: How many issues, how many were real, the best catch. One screenshot is welcome.
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: Public link
+      description: Your run, or the issue or pull request you opened in the app's repository. Apps with a bug reported upstream are listed first.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Permission
+      options:
+        - label: I work on this app, or everything above is already public.
+          required: true

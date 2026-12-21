@@ -1,0 +1,25 @@
+{
+  "name": "mobile-agent-testers",
+  "displayName": "Mobile Agent Testers",
+  "description": "Set up and run parallel AI testers (one Claude Code agent per iOS Simulator or Android emulator, with personas) on GitHub Actions",
+  "icon": ".claude-plugin/icon.png",
+  "version": "0.3.1",
+  "author": {
+    "name": "Pierre Raffalli",
+    "url": "https://www.linkedin.com/in/pierre-raffalli/"
+  },
+  "homepage": "https://github.com/pierridotite/mobile-agent-testers",
+  "license": "MIT",
+  "keywords": [
+    "mobile",
+    "testing",
+    "ios",
+    "android",
+    "qa",
+    "agents",
+    "github-actions"
+  ],
+  "repository": "https://github.com/pierridotite/mobile-agent-testers",
+  "supportUrl": "https://github.com/pierridotite/mobile-agent-testers/issues",
+  "privacyPolicyUrl": "https://github.com/pierridotite/mobile-agent-testers/blob/main/PRIVACY.md"
+}

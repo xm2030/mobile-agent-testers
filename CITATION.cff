@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "mobile-agent-testers"
+abstract: "AI testers for iOS and Android apps on GitHub Actions. Each agent plays a persona on its own simulator or emulator and reports what gets in the way."
+authors:
+  - family-names: Raffalli
+    given-names: Pierre
+repository-code: "https://github.com/pierridotite/mobile-agent-testers"
+license: MIT
+keywords:
+  - mobile testing
+  - agents
+  - accessibility
+  - GitHub Actions
+references:
+  - type: article
+    status: preprint
+    title: "Explore, Compile, Replay: Turning Persona-Driven Agent Explorations into Deterministic Tests"
+    authors:
+      - family-names: Raffalli
+        given-names: Pierre
+    year: 2026
+    doi: 10.5281/zenodo.24565285
+    url: "https://doi.org/10.5281/zenodo.24565285"

@@ -1,0 +1,186 @@
+{
+ "date": "2026-12-18",
+ "claude_code": "2.1.346",
+ "model": "claude-sonnet-5-5",
+ "how": "python3 scripts/request_size.py --json ..., and the same with --claude-code-defaults: one recorded request each, sent to a stand-in API on 127.0.0.1, no model called",
+ "chars_per_token": 4,
+ "now": {
+  "tools": [
+   "Bash",
+   "Edit",
+   "Read",
+   "DeferredToolPlaceholder",
+   "Write"
+  ],
+  "setup": "agents",
+  "parts": [
+   {
+    "part": "system: Claude Code's own lines",
+    "owner": "claude_code",
+    "chars": 136,
+    "tokens_estimate": 34
+   },
+   {
+    "part": "system: SYSTEM_PROMPT.md",
+    "owner": "ours",
+    "chars": 1323,
+    "tokens_estimate": 331
+   },
+   {
+    "part": "tool: Bash",
+    "owner": "claude_code",
+    "chars": 4362,
+    "tokens_estimate": 1090
+   },
+   {
+    "part": "tool: Edit",
+    "owner": "claude_code",
+    "chars": 1001,
+    "tokens_estimate": 250
+   },
+   {
+    "part": "tool: Read",
+    "owner": "claude_code",
+    "chars": 1965,
+    "tokens_estimate": 491
+   },
+   {
+    "part": "tool: DeferredToolPlaceholder",
+    "owner": "claude_code",
+    "chars": 214,
+    "tokens_estimate": 54
+   },
+   {
+    "part": "tool: Write",
+    "owner": "claude_code",
+    "chars": 663,
+    "tokens_estimate": 166
+   },
+   {
+    "part": "message: Claude Code's reminders",
+    "owner": "claude_code",
+    "chars": 1558,
+    "tokens_estimate": 390
+   },
+   {
+    "part": "message: the opening prompt",
+    "owner": "ours",
+    "chars": 290,
+    "tokens_estimate": 72
+   }
+  ],
+  "fixed_tokens_estimate": 2878,
+  "claude_code_tokens_estimate": 2475
+ },
+ "before_3d64a47_and_79": {
+  "tools": [
+   "Agent",
+   "Bash",
+   "Edit",
+   "ListAgents",
+   "Read",
+   "ReportFindings",
+   "ScheduleWakeup",
+   "Skill",
+   "ToolSearch",
+   "Workflow",
+   "DeferredToolPlaceholder",
+   "Write"
+  ],
+  "setup": "claude_code_defaults",
+  "parts": [
+   {
+    "part": "system: Claude Code's own lines",
+    "owner": "claude_code",
+    "chars": 7013,
+    "tokens_estimate": 1753
+   },
+   {
+    "part": "tool: Agent",
+    "owner": "claude_code",
+    "chars": 5429,
+    "tokens_estimate": 1357
+   },
+   {
+    "part": "tool: Bash",
+    "owner": "claude_code",
+    "chars": 4362,
+    "tokens_estimate": 1090
+   },
+   {
+    "part": "tool: Edit",
+    "owner": "claude_code",
+    "chars": 1001,
+    "tokens_estimate": 250
+   },
+   {
+    "part": "tool: ListAgents",
+    "owner": "claude_code",
+    "chars": 1995,
+    "tokens_estimate": 499
+   },
+   {
+    "part": "tool: Read",
+    "owner": "claude_code",
+    "chars": 1965,
+    "tokens_estimate": 491
+   },
+   {
+    "part": "tool: ReportFindings",
+    "owner": "claude_code",
+    "chars": 2523,
+    "tokens_estimate": 631
+   },
+   {
+    "part": "tool: ScheduleWakeup",
+    "owner": "claude_code",
+    "chars": 4922,
+    "tokens_estimate": 1230
+   },
+   {
+    "part": "tool: Skill",
+    "owner": "claude_code",
+    "chars": 1826,
+    "tokens_estimate": 456
+   },
+   {
+    "part": "tool: ToolSearch",
+    "owner": "claude_code",
+    "chars": 1450,
+    "tokens_estimate": 362
+   },
+   {
+    "part": "tool: Workflow",
+    "owner": "claude_code",
+    "chars": 5696,
+    "tokens_estimate": 1424
+   },
+   {
+    "part": "tool: DeferredToolPlaceholder",
+    "owner": "claude_code",
+    "chars": 214,
+    "tokens_estimate": 54
+   },
+   {
+    "part": "tool: Write",
+    "owner": "claude_code",
+    "chars": 663,
+    "tokens_estimate": 166
+   },
+   {
+    "part": "message: Claude Code's reminders",
+    "owner": "claude_code",
+    "chars": 9851,
+    "tokens_estimate": 2463
+   },
+   {
+    "part": "message: the opening prompt",
+    "owner": "ours",
+    "chars": 290,
+    "tokens_estimate": 72
+   }
+  ],
+  "fixed_tokens_estimate": 12300,
+  "claude_code_tokens_estimate": 12228
+ }
+}
