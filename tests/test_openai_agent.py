@@ -36,7 +36,8 @@ class _MockServer:
                 length = int(self.headers.get("Content-Length", "0"))
                 raw = self.rfile.read(length).decode("utf-8")
                 body = json.loads(raw) if raw else {}
-                outer.requests.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": body})
+                outer.requests.append({"path": self.path, "auth": self.headers.get("Authorization"),
+                                       "ua": self.headers.get("User-Agent"), "body": body})
                 code, resp = outer.handler(self.path, body, len(outer.requests))
                 encoded = json.dumps(resp).encode("utf-8")
                 self.send_response(code)
@@ -213,6 +214,7 @@ class OpenAIAgentEndToEnd(unittest.TestCase):
         self.assertEqual(res["usage"], {"input_tokens": 310, "cache_read_input_tokens": 40, "output_tokens": 35})
         self.assertEqual((self.work / "results/anna/report.md").read_text(), "# Bug")
         self.assertEqual(srv.requests[0]["auth"], "Bearer sk-qwen")
+        self.assertEqual(srv.requests[0]["ua"], "OpenAI/Python 1.0")
         self.assertTrue(events.exists())
 
         out_file = self.tmp / "agent-output.json"

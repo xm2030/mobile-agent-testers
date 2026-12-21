@@ -296,7 +296,7 @@ class ToolRunner:
 
 def _post_json(url, key, payload):
     body = json.dumps(payload).encode("utf-8")
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "OpenAI/Python 1.0"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
     for attempt in range(MAX_HTTP_RETRIES + 1):
