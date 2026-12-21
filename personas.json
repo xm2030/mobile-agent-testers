@@ -90,6 +90,15 @@
     "device": {"name": "Pixel 8, Android 15", "profile": "pixel_8", "android_api": 35, "font_scale": 1.0, "theme": "dark"}
   },
   {
+    "id": "lin",
+    "platform": "android",
+    "profile": "Operations specialist, 30, reads Simplified Chinese, checks financial and daily-use apps carefully.",
+    "goal": "Explore the main user flow in Simplified Chinese and check layout, navigation, translations, and error messages.",
+    "locale": "zh-CN",
+    "geo": [39.9042, 116.4074],
+    "device": {"name": "Pixel 6, Android 14", "profile": "pixel_6", "android_api": 34, "font_scale": 1.0, "theme": "light"}
+  },
+  {
     "id": "clara",
     "platform": "ios",
     "profile": "Designer, 34, notices every misaligned pixel, refuses location access.",

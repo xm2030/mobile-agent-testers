@@ -88,8 +88,8 @@ def describe(status, details):
 
 
 def secret_name():
-    if os.environ.get("AGENT_CLI") == "codex":
-        return "OPENAI_API_KEY"
+    if os.environ.get("AGENT_CLI") in ("codex", "openai"):
+        return "LLM_API_KEY" if os.environ.get("LLM_BASE_URL") else "OPENAI_API_KEY"
     if os.environ.get("LLM_BASE_URL") or os.environ.get("AGENT_CLI") == "opencode":
         return "LLM_API_KEY"
     if os.environ.get("ANTHROPIC_API_KEY"):
@@ -108,7 +108,7 @@ def main(argv):
         return status
     if status in PROBLEMS:
         level, title, hint = PROBLEMS[status]
-        if status == "credit" and os.environ.get("AGENT_CLI") in ("codex", "opencode"):   # no Claude token there
+        if status == "credit" and os.environ.get("AGENT_CLI") in ("codex", "opencode", "openai"):   # no Claude token there
             hint = "The API account of the {secret} secret has no credit left: add some."
         print(f"::{level} title={persona} {title}::{hint.format(secret=secret_name())}")
     else:

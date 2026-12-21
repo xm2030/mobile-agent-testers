@@ -42,12 +42,27 @@ With `llm_base_url` set, [scripts/llm_env.sh](../scripts/llm_env.sh) sends every
 
 Then open that persona's screenshots and report. Did it see the screen? Did it get past the onboarding? Are the findings real? Claude Code is built and tested with Claude models, and OpenRouter's own guide warns that other models may not work as well: one may stop early, loop, or fail a tool call. That is a limit of the model, not of your setup.
 
+## OpenAI-compatible APIs (`/v1/chat/completions` and `/v1/responses`) for GPT and local models (Qwen, etc.)
+
+With `-f model=openai:<model>` or `-f model=openai-responses:<model>`, [scripts/openai_agent.py](../scripts/openai_agent.py) runs a pure-Python tester loop on Android, iOS and web without extra CLI downloads:
+
+- **`openai:<model>`**: uses `/v1/chat/completions` by default (compatible with GPT relays, OpenRouter, OneAPI/NewAPI, vLLM, Ollama, SGLang, LM Studio, Qwen-VL, etc.). If `llm_base_url` ends with `/responses`, it automatically switches to `/v1/responses`.
+- **`openai-responses:<model>`**: forces `/v1/responses`.
+
+1. Store your relay or OpenAI key in `LLM_API_KEY` (or `OPENAI_API_KEY`): `gh secret set LLM_API_KEY` (for local unauthenticated servers on `http://127.0.0.1:...` with `llm_base_url`, the key may be omitted).
+2. Run with a vision-capable GPT or open-source model (e.g. `gpt-4o`, `qwen2.5-vl-72b-instruct`):
+
+```bash
+gh workflow run agent-testers.yml -f llm_base_url=https://your-relay.example/v1 -f model=openai:gpt-4o \
+  -f android_personas=anna -f ios_personas=none
+```
+
 ## Codex CLI instead of Claude Code
 
-With `-f model=codex:<model>` the Android, iOS and web testers run on [Codex CLI](https://github.com/openai/codex) and an OpenAI model instead of Claude Code. Plain `-f model=codex` uses Codex's default model.
+With `-f model=codex:<model>` the Android, iOS and web testers run on [Codex CLI](https://github.com/openai/codex) and an OpenAI `/v1/responses` model instead of Claude Code. Plain `-f model=codex` uses Codex's default model. You can also pass `-f llm_base_url=<url>` to point Codex CLI at a custom `/v1/responses` relay (key in `OPENAI_API_KEY` or `LLM_API_KEY`).
 
-1. Add your OpenAI API key as the `OPENAI_API_KEY` secret: `gh secret set OPENAI_API_KEY`. The workflow gives it only to the agent steps, and only when the model starts with `codex`. [scripts/codex_agent.py](../scripts/codex_agent.py) then hands it to the Codex process alone, as `CODEX_API_KEY`.
-2. Run one persona first and leave `llm_base_url` empty:
+1. Add your OpenAI API key as the `OPENAI_API_KEY` secret: `gh secret set OPENAI_API_KEY` (or `LLM_API_KEY` when using `llm_base_url`). The workflow gives it only to the agent steps, and only when the model starts with `codex`. [scripts/codex_agent.py](../scripts/codex_agent.py) then hands it to the Codex process alone, as `CODEX_API_KEY`.
+2. Run one persona first (leave `llm_base_url` empty for official OpenAI, or set it for a `/v1/responses` relay):
 
 ```bash
 gh workflow run agent-testers.yml -f model=codex:<an OpenAI model with image input> \

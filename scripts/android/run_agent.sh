@@ -19,7 +19,9 @@ if [ "$(adb shell getprop persist.sys.locale | tr -d '\r')" != "$LOCALE" ]; then
 fi
 # 3. App + persona settings. The package inside the APK wins over app_id
 # (which may be the iOS bundle id)
-AAPT2=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+SDK_DIR=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+[ -d "$SDK_DIR" ] || [ ! -d "$HOME/Library/Android/sdk" ] || SDK_DIR="$HOME/Library/Android/sdk"
+AAPT2=$(ls "$SDK_DIR"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
 PKG=$([ -n "$AAPT2" ] && "$AAPT2" dump packagename app.apk 2>/dev/null | tr -d '\r')
 if [ -n "$PKG" ] && [ "$PKG" != "$APP_ID" ]; then echo "Package read from the APK (differs from app_id)"; APP_ID=$PKG; fi
 export APP_ID
@@ -127,6 +129,10 @@ CODE=0
 agent_run() {
   if [ "${AGENT_CLI:-claude}" = codex ]; then
     PATH="$PWD/scripts/android/shim:$PATH" python3 scripts/codex_agent.py --model "${CODEX_MODEL:-}" --max-turns "$2" \
+      --allowed "$ALLOWED" --events results/agent-events.jsonl --prompt "$3" \
+      > results/agent-output.json 2> results/agent-errors.txt
+  elif [ "${AGENT_CLI:-claude}" = openai ]; then
+    PATH="$PWD/scripts/android/shim:$PATH" python3 scripts/openai_agent.py --model "${OPENAI_MODEL:-}" --wire-api "${OPENAI_WIRE_API:-auto}" --max-turns "$2" \
       --allowed "$ALLOWED" --events results/agent-events.jsonl --prompt "$3" \
       > results/agent-output.json 2> results/agent-errors.txt
   elif [ "${AGENT_CLI:-claude}" = opencode ]; then

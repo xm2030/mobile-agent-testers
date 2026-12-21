@@ -42,6 +42,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 SANDBOXED = {"sleep", "ls", "mkdir"}   # these work inside the sandbox: no need to let them out
@@ -104,7 +105,23 @@ def toml(value):
     return json.dumps(value)   # a JSON string is a valid TOML basic string
 
 
-def config(model, writes, instructions, note):
+def normalize_base_url(url, suffix="/responses"):
+    """Normalizes a custom OpenAI Responses base URL (strips trailing /responses, ensures /v1 when path is empty)."""
+    raw = (url or "").strip().rstrip("/")
+    if not raw:
+        return ""
+    parts = urlsplit(raw)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise SystemExit("codex_agent: llm_base_url must be an http:// or https:// URL")
+    path = parts.path.rstrip("/")
+    if suffix and path.endswith(suffix):
+        path = path[:-len(suffix)].rstrip("/")
+    if not path:
+        path = "/v1"
+    return urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+
+def config(model, writes, instructions, note, base_url="", has_key=True):
     """Codex's config.toml. Codex starts in writes[0]: workspace-write lets it write there and in the others."""
     lines = [
         'approval_policy = "never"',
@@ -114,6 +131,7 @@ def config(model, writes, instructions, note):
         f"model_instructions_file = {toml(str(instructions))}" if instructions else "",
         f"developer_instructions = {toml(note)}",
         f"model = {toml(model)}" if model else "",
+        'model_provider = "custom"' if base_url else "",
         "check_for_update_on_startup = false",
         "allow_login_shell = false",   # commands keep the run's PATH (the adb shim first), no profile files
         "[history]", 'persistence = "none"',
@@ -125,7 +143,16 @@ def config(model, writes, instructions, note):
         "[sandbox_workspace_write]", "network_access = false", "exclude_tmpdir_env_var = true",
         "exclude_slash_tmp = true", f"writable_roots = {json.dumps([str(w) for w in writes[1:]])}",
     ]
-    return "\n".join(line for line in lines if line) + "\n"
+    if base_url:
+        lines += [
+            "",
+            "[model_providers.custom]",
+            'name = "custom"',
+            f"base_url = {toml(base_url)}",
+            'wire_api = "responses"',
+            'env_key = "CODEX_API_KEY"' if has_key else "",
+        ]
+    return "\n".join(line for line in lines if line != "") + "\n"
 
 
 def rules(commands):
@@ -175,9 +202,11 @@ def run(args, out=sys.stdout):
     codex = shutil.which(args.codex)
     if not codex:
         raise SystemExit(f"codex_agent: {args.codex} is not on PATH (npm install -g @openai/codex)")
-    key = os.environ.get("CODEX_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
+    raw_base = (args.base_url or os.environ.get("LLM_BASE_URL") or "").strip()
+    base_url = normalize_base_url(raw_base) if raw_base else ""
+    key = os.environ.get("CODEX_API_KEY") or os.environ.get("OPENAI_API_KEY") or (os.environ.get("LLM_API_KEY") if base_url else "") or ""
     auth = os.environ.get("CODEX_AUTH_FILE") or ""
-    if not key and not auth:
+    if not key and not auth and not base_url:
         raise SystemExit("codex_agent: no key: set the OPENAI_API_KEY secret (or CODEX_AUTH_FILE for a local run)")
     root = Path.cwd().resolve()
     commands, _, writes = grants(args.allowed, root)
@@ -194,7 +223,8 @@ def run(args, out=sys.stdout):
     try:
         events_file = open(args.events, "w", encoding="utf-8") if args.events else None
         instructions = Path(args.system_prompt_file).resolve() if args.system_prompt_file else None
-        (home / "config.toml").write_text(config(args.model, folders, instructions, note), encoding="utf-8")
+        (home / "config.toml").write_text(config(args.model, folders, instructions, note, base_url=base_url, has_key=bool(key)),
+                                          encoding="utf-8")
         (home / "rules").mkdir()
         (home / "rules" / "agent.rules").write_text(rules(commands), encoding="utf-8")
         if auth and not key:
@@ -278,6 +308,7 @@ def main(argv=None):
     ap.add_argument("--max-turns", type=int, default=400)
     ap.add_argument("--system-prompt-file", default=str(ROOT / "SYSTEM_PROMPT.md"))
     ap.add_argument("--events", help="where Codex's own events go (JSONL)")
+    ap.add_argument("--base-url", default="", help="custom OpenAI Responses API base URL")
     ap.add_argument("--codex", default="codex", help=argparse.SUPPRESS)
     result = run(ap.parse_args(argv))
     return 0 if result["subtype"] == "success" else 1

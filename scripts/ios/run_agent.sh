@@ -58,6 +58,10 @@ if [ "$AGENT_CLI" = codex ]; then
   python3 scripts/codex_agent.py --model "${CODEX_MODEL:-}" --max-turns 400 --allowed "$ALLOWED" \
     --events results/agent-events.jsonl --prompt "$PROMPT" \
     > results/agent-output.json 2> results/agent-errors.txt
+elif [ "$AGENT_CLI" = openai ]; then
+  python3 scripts/openai_agent.py --model "${OPENAI_MODEL:-}" --wire-api "${OPENAI_WIRE_API:-auto}" --max-turns 400 --allowed "$ALLOWED" \
+    --events results/agent-events.jsonl --prompt "$PROMPT" \
+    > results/agent-output.json 2> results/agent-errors.txt
 else
   claude -p "$PROMPT" \
     --model "${MODEL:-sonnet}" --max-turns 400 --output-format json \

@@ -161,6 +161,28 @@ class CodexAgent(unittest.TestCase):
             self.assertFalse(parsed["sandbox_workspace_write"]["network_access"])
             self.assertIn(str(work), parsed["developer_instructions"])
 
+    def test_codex_with_llm_base_url_writes_custom_provider(self):
+        out, _ = self.run_agent(LLM_BASE_URL="https://relay.example.com/v1/responses/", LLM_API_KEY="sk-relay")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = self.seen()
+        self.assertEqual(seen["env"]["CODEX_API_KEY"], "sk-relay")
+        self.assertNotIn("LLM_API_KEY", seen["env"])
+        self.assertNotIn("LLM_BASE_URL", seen["env"])
+        cfg = seen["files"]["config.toml"]
+        self.assertIn('model_provider = "custom"', cfg)
+        self.assertIn('base_url = "https://relay.example.com/v1"', cfg)
+        self.assertIn('wire_api = "responses"', cfg)
+        self.assertIn('env_key = "CODEX_API_KEY"', cfg)
+
+    def test_codex_with_local_base_url_runs_without_key(self):
+        out, _ = self.run_agent(LLM_BASE_URL="http://127.0.0.1:8000")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = self.seen()
+        self.assertNotIn("CODEX_API_KEY", seen["env"])
+        cfg = seen["files"]["config.toml"]
+        self.assertIn('base_url = "http://127.0.0.1:8000/v1"', cfg)
+        self.assertNotIn("env_key =", cfg)
+
     def test_a_chatgpt_sign_in_for_local_runs(self):
         auth = self.tmp / "auth.json"
         auth.write_text('{"tokens": "local"}')
@@ -287,11 +309,12 @@ class ModelInput(unittest.TestCase):
         self.assertEqual(out.returncode, 3)
         self.assertIn("OPENAI_API_KEY", out.stderr)
 
-    def test_codex_with_llm_base_url_stops(self):
-        out, _ = source(MODEL="codex:gpt-test", OPENAI_API_KEY="k", LLM_BASE_URL="https://x.example/anthropic",
-                        LLM_API_KEY="k")
-        self.assertEqual(out.returncode, 3)
-        self.assertIn("llm_base_url", out.stderr)
+    def test_codex_with_llm_base_url_configures_custom_provider(self):
+        out, v = source(MODEL="codex:gpt-test", LLM_BASE_URL="https://relay.example/v1", LLM_API_KEY="k")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual((v["AGENT_CLI"], v["CODEX_MODEL"]), ("codex", "gpt-test"))
+        self.assertEqual(v["ANTHROPIC_BASE_URL"], "<unset>")
+        self.assertIn("through relay.example", out.stdout)
 
     def test_android_runs_codex_with_the_same_allowed_list(self):
         call = ANDROID[ANDROID.index("agent_run() {"):ANDROID.index("# The map maker's agent")]
@@ -305,7 +328,7 @@ class ModelInput(unittest.TestCase):
         for platform in ("ios", "web"):
             text = (ROOT / f"scripts/{platform}/run_agent.sh").read_text(encoding="utf-8")
             self.assertEqual(text.count('--allowedTools "$ALLOWED"'), 1, platform)
-            self.assertEqual(text.count('--allowed "$ALLOWED"'), 1, platform)
+            self.assertEqual(text.count('--allowed "$ALLOWED"'), 2, platform)
             self.assertEqual(text.count("claude -p"), 1, platform)
             self.assertIn('python3 scripts/codex_agent.py --model "${CODEX_MODEL:-}" --max-turns 400', text)
 
@@ -412,7 +435,7 @@ class WebAndIosRun(unittest.TestCase):
         self.assertIn("if: startsWith(inputs.model, 'codex')", wf)
         self.assertRegex(wf, r"npm install -g --silent @openai/codex@\d+\.\d+\.\d+")
         self.assertEqual(wf.count("if: startsWith(inputs.model, 'codex')"), 3)   # Android, iOS and web
-        self.assertEqual(wf.count("OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') &&"), 3)
+        self.assertEqual(wf.count("startsWith(inputs.model, 'codex') || startsWith(inputs.model, 'openai')"), 3)
 
 
 class Repair(unittest.TestCase):

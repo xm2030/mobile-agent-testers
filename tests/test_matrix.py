@@ -228,6 +228,13 @@ class Matrix(unittest.TestCase):
             for row in rows(platform, "all"):
                 self.assertFalse(used - set(row), f"{platform} job reads {used - set(row)}, missing in {row}")
 
+    def test_zh_cn_android_persona_and_arm64_arch_option(self):
+        lin = rows("android", "lin")[0]
+        self.assertEqual((lin["persona"], lin["locale"]), ("lin", "zh-CN"))
+        self.assertIn("android_arch:", WORKFLOW)
+        self.assertIn("arm64-v8a", WORKFLOW)
+        self.assertIn("arch: ${{ inputs.android_arch }}", job("android"))
+
 
 class Personas(unittest.TestCase):
     def test_ids_are_unique_and_simple(self):

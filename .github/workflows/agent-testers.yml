@@ -11,6 +11,11 @@ on:
       android_personas:
         description: Android personas from personas.json (comma-separated, all = every Android persona, none = skip Android)
         default: "anna,malik"
+      android_arch:
+        description: "Android emulator ABI: x86_64 (Linux runner, default) or arm64-v8a (macOS Apple Silicon runner, for ARM64-only APKs)"
+        type: choice
+        options: [x86_64, arm64-v8a]
+        default: x86_64
       ios_personas:
         description: iOS personas from personas.json (comma-separated, all = every iOS persona, none = skip iOS)
         default: "clara,jonas"
@@ -57,10 +62,10 @@ on:
         description: "Bug to reproduce instead of exploring: an issue (owner/repo#123 or its URL) or the steps as text. Agents follow it: read it first"
         default: ""
       model:
-        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name. codex or codex:<model>: Codex CLI instead of Claude Code, on every platform, key in the OPENAI_API_KEY secret. opencode:<provider>/<model>: OpenCode, Android only, key in the LLM_API_KEY secret"
+        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url: provider's Anthropic model name, openai:<model> (OpenAI /v1/chat/completions or /v1/responses if URL ends with /responses, for GPT or Qwen/vLLM/Ollama; key in LLM_API_KEY or OPENAI_API_KEY), openai-responses:<model> (OpenAI /v1/responses), codex or codex:<model> (Codex CLI, /v1/responses, also supports llm_base_url), or opencode:<provider>/<model> (OpenCode, Android only, key in LLM_API_KEY)"
         default: sonnet
       llm_base_url:
-        description: "Optional: any Anthropic-compatible API instead of Claude (OpenRouter, DeepSeek, Kimi, GLM...), key in the LLM_API_KEY secret. Quality depends on how well the model reads screenshots and reasons: docs/cheaper-models.md"
+        description: "Optional: custom Anthropic-compatible API URL (Claude models), or OpenAI-compatible relay/local URL (with openai:<model>, openai-responses:<model>, or codex:<model>; key in LLM_API_KEY or OPENAI_API_KEY). Quality depends on vision & tool-use support: docs/cheaper-models.md"
         default: ""
       block_hosts:
         description: Hosts the app must not reach during tests (analytics, ads), space-separated
@@ -245,7 +250,7 @@ jobs:
 
   android:
     needs: [plan, build-android]
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.android_arch == 'arm64-v8a' && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -260,7 +265,14 @@ jobs:
       - name: Decrypt APK
         env: { ARTIFACT_PASSPHRASE: "${{ secrets.ARTIFACT_PASSPHRASE }}" }
         run: openssl enc -d -aes-256-cbc -pbkdf2 -in app.apk.enc -out app.apk -pass env:ARTIFACT_PASSPHRASE
-      - run: pip install -q pillow && npm install -g --silent @anthropic-ai/claude-code
+      - name: Tools (Pillow, Claude Code)
+        run: |
+          if [ "$(uname -s)" = Darwin ]; then
+            python3 -m pip install -q --break-system-packages pillow
+          else
+            pip install -q pillow
+          fi
+          npm install -g --silent @anthropic-ai/claude-code
       - name: Codex CLI (model codex:<model>)
         if: startsWith(inputs.model, 'codex')
         run: npm install -g --silent @openai/codex@0.174.0   # pinned: permission profiles are in beta
@@ -282,20 +294,33 @@ jobs:
       - name: Block analytics and ad hosts
         env: { HOSTS: "${{ inputs.block_hosts }}" }
         run: |
-          sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null; }
-          { printf 'listen-address=127.0.0.1\nbind-interfaces\nno-resolv\nserver=8.8.8.8\nserver=1.1.1.1\n'
-            for h in $HOSTS; do printf 'address=/%s/0.0.0.0\naddress=/%s/::\n' "$h" "$h"; done; } | sudo tee /etc/dnsmasq.d/block.conf >/dev/null
-          sudo systemctl restart dnsmasq
-          for h in $HOSTS; do for ip in $(dig +short A "$h" @8.8.8.8 | grep -E '^[0-9.]+$'); do sudo iptables -I OUTPUT -d "$ip" -j REJECT; done; done
+          if [ "$(uname -s)" = Darwin ]; then
+            IPS=""
+            for h in $HOSTS; do
+              IPS="$IPS $(dig +short A "$h" @8.8.8.8 | grep -E '^[0-9.]+$' | tr '\n' ' ')"
+              printf '0.0.0.0 %s\n:: %s\n' "$h" "$h" | sudo tee -a /etc/hosts >/dev/null
+            done
+            [ -n "${IPS// /}" ] && echo "block drop out quick proto { tcp udp } to { $(echo $IPS | tr ' ' ',') }" | sudo pfctl -a com.apple/agentblock -f - 2>/dev/null
+            sudo pfctl -E 2>/dev/null || true
+            sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          else
+            sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null; }
+            { printf 'listen-address=127.0.0.1\nbind-interfaces\nno-resolv\nserver=8.8.8.8\nserver=1.1.1.1\n'
+              for h in $HOSTS; do printf 'address=/%s/0.0.0.0\naddress=/%s/::\n' "$h" "$h"; done; } | sudo tee /etc/dnsmasq.d/block.conf >/dev/null
+            sudo systemctl restart dnsmasq
+            for h in $HOSTS; do for ip in $(dig +short A "$h" @8.8.8.8 | grep -E '^[0-9.]+$'); do sudo iptables -I OUTPUT -d "$ip" -j REJECT; done; done
+          fi
 
       - name: Device profile (fallback to pixel_6)
         id: profile
         env: { WANTED: "${{ matrix.profile }}" }
         run: |
-          if "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list device -c 2>/dev/null | grep -qx "$WANTED"; then echo "profile=$WANTED" >> "$GITHUB_OUTPUT"
+          SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          if "$SDK/cmdline-tools/latest/bin/avdmanager" list device -c 2>/dev/null | grep -qx "$WANTED"; then echo "profile=$WANTED" >> "$GITHUB_OUTPUT"
           else echo "profile=pixel_6" >> "$GITHUB_OUTPUT"; echo "Profile $WANTED missing, pixel_6 used" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Enable KVM
+        if: inputs.android_arch != 'arm64-v8a'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -331,7 +356,7 @@ jobs:
       # The last replay of each trace runs in this group: its processes reach the phone
       # through the loopback, and nothing else (scripts/replay_set.py checks it first).
       - name: A group with no internet (replay_traces)
-        if: inputs.replay_traces != ''
+        if: inputs.replay_traces != '' && inputs.android_arch != 'arm64-v8a'
         run: |
           sudo groupadd -f noinet && sudo usermod -aG noinet "$USER"
           sudo iptables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
@@ -342,8 +367,8 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ (inputs.replay_traces == '' || inputs.repair != '') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           ANTHROPIC_API_KEY: ${{ (inputs.replay_traces == '' || inputs.repair != '') && secrets.ANTHROPIC_API_KEY || '' }}
-          # Codex CLI only (model codex:<model>): scripts/codex_agent.py gives it to the codex process alone
-          OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') && (inputs.replay_traces == '' || inputs.repair != '') && secrets.OPENAI_API_KEY || '' }}
+          # Codex CLI / OpenAI-compatible models: scripts/codex_agent.py or scripts/openai_agent.py keeps it out of child commands
+          OPENAI_API_KEY: ${{ (startsWith(inputs.model, 'codex') || startsWith(inputs.model, 'openai')) && (inputs.replay_traces == '' || inputs.repair != '') && secrets.OPENAI_API_KEY || '' }}
           PERSONA: ${{ matrix.persona }}
           DEVICE: ${{ matrix.device }}
           FONT_SCALE: ${{ matrix.font_scale }}
@@ -373,11 +398,11 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
-          arch: x86_64
+          arch: ${{ inputs.android_arch }}
           profile: ${{ steps.profile.outputs.profile }}
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1
+          emulator-options: ${{ inputs.android_arch == 'arm64-v8a' && '-no-window -no-snapshot -noaudio -no-boot-anim' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1' }}
           script: bash scripts/android/run_agent.sh
 
       # Counts, durations, hashes and step ids only: no text of the app, no typed text
@@ -476,8 +501,8 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Codex CLI only (model codex:<model>): scripts/codex_agent.py gives it to the codex process alone
-          OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') && secrets.OPENAI_API_KEY || '' }}
+          # Codex CLI / OpenAI-compatible models: scripts/codex_agent.py or scripts/openai_agent.py keeps it out of child commands
+          OPENAI_API_KEY: ${{ (startsWith(inputs.model, 'codex') || startsWith(inputs.model, 'openai')) && secrets.OPENAI_API_KEY || '' }}
           PERSONA: ${{ matrix.persona }}
           TEXT_SIZE: ${{ matrix.text_size }}
           THEME: ${{ matrix.theme }}
@@ -555,8 +580,8 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Codex CLI only (model codex:<model>): scripts/codex_agent.py gives it to the codex process alone
-          OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') && secrets.OPENAI_API_KEY || '' }}
+          # Codex CLI / OpenAI-compatible models: scripts/codex_agent.py or scripts/openai_agent.py keeps it out of child commands
+          OPENAI_API_KEY: ${{ (startsWith(inputs.model, 'codex') || startsWith(inputs.model, 'openai')) && secrets.OPENAI_API_KEY || '' }}
           PERSONA: ${{ matrix.persona }}
           DEVICE: ${{ matrix.device }}
           WEB_DEVICE: ${{ matrix.emulate }}

@@ -18,8 +18,16 @@ AGENT_TOOLS="${AGENT_TOOLS:-Bash,Read,Write,Edit}"
 AGENT_SYSTEM_PROMPT=$(cat "$(dirname "${BASH_SOURCE[0]}")/../SYSTEM_PROMPT.md") \
   || { echo "SYSTEM_PROMPT.md is missing next to scripts/" >&2; return 1; }
 
+safe_llm_host() {
+  local h=${1#*://}; h=${h%%/*}
+  printf '%s' "${h##*@}"
+}
+
 # model codex or codex:<model>: Codex CLI runs the testers instead of Claude Code
-# (scripts/codex_agent.py, with the same command list as Claude), on the OPENAI_API_KEY secret.
+# (scripts/codex_agent.py, with the same command list as Claude), on OPENAI_API_KEY
+# or LLM_API_KEY when llm_base_url is set (/v1/responses).
+# model openai:<model> or openai-responses:<model>: pure-Python OpenAI-compatible
+# runner (scripts/openai_agent.py) supporting both /v1/chat/completions and /v1/responses.
 AGENT_CLI=claude
 case "${MODEL:-}" in
   codex | codex:*)
@@ -28,14 +36,40 @@ case "${MODEL:-}" in
     # shellcheck disable=SC2034  # read by the scripts that source this file
     export AGENT_CLI CODEX_MODEL
     if [ -n "${LLM_BASE_URL:-}" ]; then
-      echo "model ${MODEL} runs Codex CLI: leave llm_base_url empty" >&2
-      return 1
+      echo "Agent: Codex CLI, model ${CODEX_MODEL:-the default of Codex} through $(safe_llm_host "$LLM_BASE_URL")"
+      return 0
     fi
     if [ -z "${CODEX_API_KEY:-}${OPENAI_API_KEY:-}${CODEX_AUTH_FILE:-}" ]; then
       echo "model ${MODEL} runs Codex CLI, but the OPENAI_API_KEY secret is empty" >&2
       return 1
     fi
     echo "Agent: Codex CLI, model ${CODEX_MODEL:-the default of Codex}"
+    return 0 ;;
+  openai | openai:* | openai-responses | openai-responses:*)
+    AGENT_CLI=openai
+    case "$MODEL" in
+      openai-responses | openai-responses:*)
+        OPENAI_WIRE_API=responses
+        OPENAI_MODEL=${MODEL#openai-responses}; OPENAI_MODEL=${OPENAI_MODEL#:} ;;
+      *)
+        OPENAI_WIRE_API=auto
+        OPENAI_MODEL=${MODEL#openai}; OPENAI_MODEL=${OPENAI_MODEL#:} ;;
+    esac
+    if [ -z "$OPENAI_MODEL" ]; then
+      echo "model ${MODEL} needs a model name: write openai:<model> or openai-responses:<model>" >&2
+      return 1
+    fi
+    # shellcheck disable=SC2034  # read by the scripts that source this file
+    export AGENT_CLI OPENAI_MODEL OPENAI_WIRE_API
+    if [ -n "${LLM_BASE_URL:-}" ]; then
+      echo "Agent: OpenAI (${OPENAI_WIRE_API}), model ${OPENAI_MODEL} through $(safe_llm_host "$LLM_BASE_URL")"
+      return 0
+    fi
+    if [ -z "${OPENAI_API_KEY:-}${LLM_API_KEY:-}" ]; then
+      echo "model ${MODEL} needs OPENAI_API_KEY (or LLM_API_KEY with llm_base_url)" >&2
+      return 1
+    fi
+    echo "Agent: OpenAI (${OPENAI_WIRE_API}), model ${OPENAI_MODEL}"
     return 0 ;;
   # model opencode:<provider>/<model>: OpenCode runs the testers (scripts/opencode_agent.py, with the
   # same command list as Claude), on the LLM_API_KEY secret. A local run with no key uses your OpenCode sign-in.
@@ -81,6 +115,5 @@ if [ -n "${LLM_BASE_URL:-}" ]; then
     export "$v=$MODEL"
   done
   export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 API_TIMEOUT_MS="${API_TIMEOUT_MS:-600000}"
-  llm_host=${LLM_BASE_URL#*://}; llm_host=${llm_host%%/*}
-  echo "Model $MODEL through ${llm_host##*@}"
+  echo "Model $MODEL through $(safe_llm_host "$LLM_BASE_URL")"
 fi

@@ -435,7 +435,7 @@ class ModelInput(unittest.TestCase):
     def test_android_runs_opencode_with_the_same_allowed_list(self):
         call = ANDROID[ANDROID.index("agent_run() {"):ANDROID.index("# The map maker's agent")]
         self.assertIn('python3 scripts/opencode_agent.py --model "$OPENCODE_MODEL" --max-turns "$2"', call)
-        self.assertEqual(call.count('--allowed "$ALLOWED"'), 2)
+        self.assertEqual(call.count('--allowed "$ALLOWED"'), 3)
         self.assertIn('PATH="$PWD/scripts/android/shim:$PATH" python3 scripts/opencode_agent.py', call)   # taps traced
         self.assertIn('[ "${AGENT_CLI:-claude}" = claude ]; then', ANDROID)   # no Haiku step but on Claude Code
 
